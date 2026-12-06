@@ -45,6 +45,22 @@ app.post("/api/votes", async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: "Server error" }); }
 });
 
+// PATCH /api/votes/:id { voter } -> correct the voter on an existing vote
+//   (used when a visitor was logged in under the wrong name).
+app.patch("/api/votes/:id", async (req, res) => {
+  try {
+    const id = req.params && req.params.id;
+    if (!id || !ObjectId.isValid(id)) return res.status(400).json({ error: "valid id is required" });
+    const voter = cleanStr(req.body && req.body.voter, 80);
+    if (!voter) return res.status(400).json({ error: "voter is required" });
+    const col = await getCollection("votes");
+    const r = await col.updateOne({ _id: new ObjectId(id) }, { $set: { voter } });
+    if (!r.matchedCount) return res.status(404).json({ error: "vote not found" });
+    const doc = await col.findOne({ _id: new ObjectId(id) });
+    res.json(doc);
+  } catch (e) { console.error(e); res.status(500).json({ error: "Server error" }); }
+});
+
 // GET /api/letters -> list letters (max 500)
 // POST /api/letters { author?, message } -> insert one letter
 app.get("/api/letters", async (req, res) => {
@@ -62,6 +78,22 @@ app.post("/api/letters", async (req, res) => {
     const doc = { author: author || "Familia", message, createdAt: new Date().toISOString() };
     const r = await (await getCollection("letters")).insertOne(doc);
     res.status(201).json({ _id: r.insertedId, ...doc });
+  } catch (e) { console.error(e); res.status(500).json({ error: "Server error" }); }
+});
+
+// PATCH /api/letters/:id { author } -> correct the author on an existing
+//   letter (used when a visitor was logged in under the wrong name).
+app.patch("/api/letters/:id", async (req, res) => {
+  try {
+    const id = req.params && req.params.id;
+    if (!id || !ObjectId.isValid(id)) return res.status(400).json({ error: "valid id is required" });
+    const author = cleanStr(req.body && req.body.author, 80);
+    if (!author) return res.status(400).json({ error: "author is required" });
+    const col = await getCollection("letters");
+    const r = await col.updateOne({ _id: new ObjectId(id) }, { $set: { author } });
+    if (!r.matchedCount) return res.status(404).json({ error: "letter not found" });
+    const doc = await col.findOne({ _id: new ObjectId(id) });
+    res.json(doc);
   } catch (e) { console.error(e); res.status(500).json({ error: "Server error" }); }
 });
 
